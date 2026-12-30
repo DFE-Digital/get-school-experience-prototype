@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     name: Build
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     outputs:
       DOCKER_IMAGE: ${{ steps.docker.outputs.DOCKER_IMAGE }}
@@ -53,7 +54,7 @@ jobs:
              fi
 
       - name: Cache Docker layers
-        uses: actions/cache@v2.1.6
+        uses: actions/cache@v6
         with:
           path: /tmp/.buildx-cache
           key: ${{ runner.os }}-buildx-${{ github.sha }}
@@ -76,7 +77,7 @@ jobs:
           tags: |
                  ${{ steps.docker.outputs.DOCKER_IMAGE }}
                  ${{ steps.docker.outputs.DOCKER_EVENT }}
-          push: true
+          push: ${{ github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]' }}
           build-args: |
                       SHA=${{ steps.sha.outputs.short }}
 
@@ -92,7 +93,7 @@ jobs:
   review:
     name: Review Deployment Process
     needs: [  build  ]
-    if: github.ref != 'refs/heads/master'
+    if: github.ref != 'refs/heads/master' && (github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     concurrency: Review_${{github.event.number}}
     environment:
